@@ -1,0 +1,24 @@
+{
+  "name": "lynam-fine-foods-inventory",
+  "version": "1.0.0",
+  "description": "API-driven Grocery Inventory Information System proof-of-concept for Lynam Fine Foods",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test tests/**/*.test.js"
+  },
+  "keywords": [
+    "inventory",
+    "crud",
+    "express",
+    "sqlite",
+    "information-system"
+  ],
+  "author": "Husnain Haider",
+  "license": "MIT",
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0"
+  }
+}
