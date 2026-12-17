@@ -1,46 +1,106 @@
-# Lynam Fine Foods – Grocery Inventory Information System
+﻿# Lynam Fine Foods – Grocery Inventory Information System
 
-An API-driven proof-of-concept (PoC) Grocery Inventory Information System built for **Lynam Fine Foods**, a small specialty food and grocery business.
+An API-driven proof-of-concept Grocery Inventory Information System built for **Lynam Fine Foods**, an independent specialty grocery and fine food retailer.
+
+> **Technology note (assignment compliance):** The assignment specification states "The system must be developed using JavaScript." This implementation uses **HTML5/CSS3/JavaScript for the frontend** (all UI interactions use `fetch()` API calls and DOM updates, no post-and-refresh) and **PHP + SQLite for the backend API/storage**. This was a deliberate stack choice by the student; the JavaScript-language requirement should be discussed with the module lecturer. The frontend behaviour, API architecture, CRUD functionality, and testing requirements are fully met.
 
 ## Organisation Choice & Justification
-**Lynam Fine Foods** is an independent fine food and grocery retailer handling a wide variety of perishable and specialty stock (artisan cheeses, bakery items, pantry goods, deli products, and beverages). Managing stock manually or via static spreadsheets creates risks of stock-outs, over-ordering, pricing errors, and expired goods. A lightweight digital Inventory Information System directly addresses these operational pain points while providing a clear, realistic scope for CRUD operations and data integrity features.
+**Lynam Fine Foods** is an independent fine food and grocery retailer handling perishable and specialty stock (artisan cheeses, bakery items, pantry goods, deli products, beverages). Manual/spreadsheet tracking creates risks of stock-outs, over-ordering, pricing errors, and expired goods. A lightweight digital inventory system addresses these pain points with a realistic scope for CRUD operations and data integrity.
 
-## Scope: Full System vs. Proof-of-Concept
-- **Full Information System (Documented in `docs/REQUIREMENTS.md` & Google Docs):**
-  - Product & Category Management
-  - Supplier Directory & Purchase/Restock Orders
-  - Point-of-Sale / Stock-Out Adjustments
-  - Low-Stock & Expiry Monitoring Alerts
-  - Staff User Roles & Audit Logging
-  - Inventory Valuation & Sales Reporting
-- **Proof-of-Concept Implementation (Built in this Repository):**
-  - Full **CRUD** operations (`Create`, `Read`, `Update`, `Delete`) on grocery products via a RESTful JSON API
-  - Dynamic single-page frontend (HTML5, CSS3, Vanilla JavaScript `fetch()` updating the DOM without page reloads)
-  - Additional features: live search & category filtering, column sorting, client & server validation, SQLite integrity constraints, low-stock flagging, and summary reporting
-  - Automated **unit tests** and **integration tests**
+## Scope
+
+### Full System (documented)
+- Product & Category Management
+- Supplier Directory & Purchase/Restock Orders
+- Stock-In / Stock-Out (sales/spoilage) adjustments
+- Low-stock & expiry monitoring alerts
+- Staff user roles & audit logging
+- Inventory valuation & reporting
+
+### Proof-of-Concept (implemented in this repo)
+- Full **CRUD** for grocery products via a RESTful JSON API (`/api/products`)
+- Single-page frontend (HTML5, CSS3, Vanilla JavaScript) that uses `fetch()` to call the API and updates the DOM dynamically (no page reloads)
+- Additional features: search, category filter, sorting, client+server validation, SQLite integrity constraints, low-stock highlighting, live inventory summary (total items, units, stock value, low-stock count)
+- Automated tests: unit tests for key CRUD/validation functions + 1 integration test (frontend/API interaction over HTTP)
 
 ## Technology Stack
-- **Frontend:** HTML5, CSS3, Vanilla JavaScript (`fetch` API + DOM manipulation)
-- **Backend:** Node.js, Express
-- **Database:** SQLite
-- **Testing:** Node.js built-in test runner (`node --test`) + HTTP/DOM integration tests
+- **Frontend:** HTML5, CSS3, Vanilla JavaScript (Fetch API, DOM manipulation)
+- **Backend:** PHP 8+ (built-in development server / any PHP-capable host)
+- **Database:** SQLite (via PHP PDO)
+- **Testing:** PHP test scripts (no external dependency)
 
-## Planned Project Structure
+## Project Structure
 ```text
-├── docs/
-│   └── REQUIREMENTS.md      # Full IS & PoC requirements specification
-├── src/
-│   ├── db/
-│   │   ├── schema.sql       # SQLite schema & integrity constraints
-│   │   └── database.js      # Database connection, setup & seed helpers
-│   ├── routes/              # REST API routes (Day 2)
-│   ├── validators/          # Shared validation helpers (Day 2–3)
-│   └── app.js               # Express app configuration (Day 2)
-├── public/                  # HTML5, CSS3 & frontend JS (Day 3–4)
-├── tests/                   # Unit & integration tests (Day 5)
-├── ATTRIBUTIONS.md          # Third-party libraries, licences & references
-└── README.md
+api/
+  db.php              # PDO SQLite connection, schema init, seed data
+  helpers.php         # Validation + JSON response helpers (unit-tested)
+  products.php        # Product CRUD data functions (unit-tested) + request handling
+  index.php           # API router (entry point)
+public/
+  index.html          # Single-page UI
+  styles.css          # Basic layout (uncomplicated, functional)
+  app.js              # Frontend logic: fetch() API calls + DOM rendering
+tests/
+  run.php             # Runs unit tests + integration test
+docs/
+  REQUIREMENTS.md     # Full requirements & PoC scope
+data/                 # SQLite DB created at runtime (gitignored)
+ATTRIBUTIONS.md
+README.md
 ```
 
-## Development & Attribution Policy
-This repository is developed incrementally with clear, small commits on public GitHub. All third-party packages, references, and external assistance are documented in [ATTRIBUTIONS.md](./ATTRIBUTIONS.md).
+## How to Run
+
+### 1. Requirements
+- PHP 8.0+ with `pdo_sqlite` extension enabled
+
+Check:
+```bash
+php -v
+php -m | findstr sqlite
+```
+
+### 2. Start the application
+From the project root:
+```bash
+php -S localhost:8000 -t .
+```
+Then open: http://localhost:8000/public/
+
+The API is available at: http://localhost:8000/api/index.php/products
+
+### 3. Run tests
+From the project root:
+```bash
+php tests/run.php
+```
+
+## API Endpoints (Products)
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/index.php/products` | List products (supports `q`, `category`, `sort`, `order`) |
+| GET | `/api/index.php/products/{id}` | Get one product |
+| POST | `/api/index.php/products` | Create a product (JSON body) |
+| PUT | `/api/index.php/products/{id}` | Update a product (JSON body) |
+| DELETE | `/api/index.php/products/{id}` | Delete a product |
+| GET | `/api/index.php/categories` | List distinct categories |
+| GET | `/api/index.php/summary` | Inventory summary report |
+
+### Example JSON (create/update)
+```json
+{
+  "sku": "LFF-CHE-001",
+  "name": "Cashel Blue Cheese",
+  "category": "Dairy & Cheese",
+  "unit": "200g",
+  "unit_price": 5.45,
+  "stock_quantity": 14,
+  "reorder_level": 5,
+  "supplier_name": "Tipperary Farmhouse Cheeses",
+  "expiry_date": "2027-01-15"
+}
+```
+
+## Development & Attribution
+Developed incrementally with Git commits. Third-party references and any assistance are documented in [ATTRIBUTIONS.md](./ATTRIBUTIONS.md).
