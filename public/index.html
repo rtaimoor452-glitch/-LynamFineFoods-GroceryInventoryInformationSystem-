@@ -1,270 +1,280 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lynam Fine Foods – Grocery Inventory System</title>
-  <link rel="stylesheet" href="styles.css" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lynam Fine Foods – Grocery Inventory System</title>
+    <link rel="stylesheet" href="styles.css" />
 </head>
+
 <body>
-  <div class="app-shell">
-    <!-- Mobile backdrop -->
-    <div id="sidebar-backdrop" class="backdrop" hidden></div>
+    <div class="app-shell">
+        <!-- Mobile backdrop -->
+        <div id="sidebar-backdrop" class="backdrop" hidden></div>
 
-    <!-- Sidebar -->
-    <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true">LF</div>
-        <div>
-          <p class="brand-name">Lynam Fine Foods</p>
-          <p class="brand-sub">Inventory Console</p>
+        <!-- Sidebar -->
+        <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">LF</div>
+                <div>
+                    <p class="brand-name">Lynam Fine Foods</p>
+                    <p class="brand-sub">Inventory Console</p>
+                </div>
+            </div>
+
+            <nav class="nav-group" aria-label="Inventory views">
+                <p class="nav-heading">Views</p>
+                <button type="button" class="nav-item active" data-view="all">
+                    <span>All Inventory</span>
+                    <span class="nav-count" id="nav-count-all">0</span>
+                </button>
+                <button type="button" class="nav-item" data-view="low-stock">
+                    <span>Low Stock Alerts</span>
+                    <span class="nav-count nav-count-warn" id="nav-count-low">0</span>
+                </button>
+                <button type="button" class="nav-item" data-view="expiring">
+                    <span>Expiring Soon (14d)</span>
+                    <span class="nav-count nav-count-danger" id="nav-count-expiring">0</span>
+                </button>
+            </nav>
+
+            <section class="sidebar-panel" aria-label="Category breakdown">
+                <p class="nav-heading">Stock by Category</p>
+                <div id="category-breakdown" class="breakdown-list">
+                    <p class="muted small">Loading categories...</p>
+                </div>
+            </section>
+
+            <div class="sidebar-footer">
+                <div class="status-chip" id="connection-status" data-mode="checking">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <span id="connection-label">Connecting to API...</span>
+                </div>
+                <button type="button" class="btn btn-outline btn-block" id="export-csv-btn">Export CSV</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <div class="main-area">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button type="button" class="icon-btn mobile-only" id="menu-toggle-btn" aria-label="Open menu">
+                        &#9776;
+                    </button>
+                    <div>
+                        <h1 class="page-title" id="view-title">All Inventory</h1>
+                        <p class="page-subtitle">Real-time specialty grocery stock, valuation &amp; reorder monitoring
+                        </p>
+                    </div>
+                </div>
+                <div class="topbar-actions">
+                    <button type="button" class="btn btn-outline" id="refresh-btn">Refresh</button>
+                    <button type="button" class="btn btn-primary" id="open-add-btn">+ Add Product</button>
+                </div>
+            </header>
+
+            <!-- Feedback banner -->
+            <div id="message" class="message" role="status" aria-live="polite"></div>
+
+            <!-- KPI Summary Cards -->
+            <section class="kpi-grid" aria-label="Inventory summary">
+                <article class="kpi-card">
+                    <div class="kpi-head">
+                        <span class="kpi-label">Total Products</span>
+                        <span class="kpi-tag">SKUs</span>
+                    </div>
+                    <div class="kpi-value" id="summary-products">0</div>
+                    <p class="kpi-meta">Active catalog items</p>
+                </article>
+
+                <article class="kpi-card">
+                    <div class="kpi-head">
+                        <span class="kpi-label">Total Units</span>
+                        <span class="kpi-tag">On Hand</span>
+                    </div>
+                    <div class="kpi-value" id="summary-units">0</div>
+                    <p class="kpi-meta">Combined stock count</p>
+                </article>
+
+                <article class="kpi-card kpi-card-accent">
+                    <div class="kpi-head">
+                        <span class="kpi-label">Stock Value</span>
+                        <span class="kpi-tag">EUR</span>
+                    </div>
+                    <div class="kpi-value" id="summary-value">€0.00</div>
+                    <p class="kpi-meta">Estimated retail inventory</p>
+                </article>
+
+                <article class="kpi-card kpi-card-warn">
+                    <div class="kpi-head">
+                        <span class="kpi-label">Low Stock</span>
+                        <span class="kpi-tag">Reorder</span>
+                    </div>
+                    <div class="kpi-value" id="summary-low">0</div>
+                    <p class="kpi-meta" id="summary-expiring-meta">0 expiring within 14 days</p>
+                </article>
+            </section>
+
+            <!-- Inventory Table Workspace -->
+            <section class="surface" aria-label="Product catalog">
+                <div class="toolbar">
+                    <label class="control control-search">
+                        <span class="control-label">Search</span>
+                        <input type="search" id="search" placeholder="Search name, SKU, supplier, category..." />
+                    </label>
+
+                    <label class="control">
+                        <span class="control-label">Category</span>
+                        <select id="filter-category">
+                            <option value="">All categories</option>
+                        </select>
+                    </label>
+
+                    <label class="control">
+                        <span class="control-label">Sort by</span>
+                        <select id="sort-by">
+                            <option value="updated_at">Recently updated</option>
+                            <option value="name">Name</option>
+                            <option value="sku">SKU</option>
+                            <option value="category">Category</option>
+                            <option value="unit_price">Unit price</option>
+                            <option value="stock_quantity">Stock quantity</option>
+                            <option value="expiry_date">Expiry date</option>
+                        </select>
+                    </label>
+
+                    <label class="control">
+                        <span class="control-label">Order</span>
+                        <select id="sort-order">
+                            <option value="desc">Descending</option>
+                            <option value="asc">Ascending</option>
+                        </select>
+                    </label>
+
+                    <div class="control control-clear">
+                        <span class="control-label">&nbsp;</span>
+                        <button type="button" class="btn btn-ghost" id="clear-filters-btn">Reset Filters</button>
+                    </div>
+                </div>
+
+                <div class="table-meta">
+                    <span id="results-count" class="muted small">Loading inventory...</span>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>SKU</th>
+                                <th>Product &amp; Supplier</th>
+                                <th>Category</th>
+                                <th>Unit</th>
+                                <th class="num">Price (€)</th>
+                                <th class="num">Stock</th>
+                                <th class="num">Reorder</th>
+                                <th>Expiry</th>
+                                <th>Status</th>
+                                <th class="actions-col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="products-tbody">
+                            <tr>
+                                <td colspan="10" class="empty">Loading products...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
         </div>
-      </div>
+    </div>
 
-      <nav class="nav-group" aria-label="Inventory views">
-        <p class="nav-heading">Views</p>
-        <button type="button" class="nav-item active" data-view="all">
-          <span>All Inventory</span>
-          <span class="nav-count" id="nav-count-all">0</span>
-        </button>
-        <button type="button" class="nav-item" data-view="low-stock">
-          <span>Low Stock Alerts</span>
-          <span class="nav-count nav-count-warn" id="nav-count-low">0</span>
-        </button>
-        <button type="button" class="nav-item" data-view="expiring">
-          <span>Expiring Soon (14d)</span>
-          <span class="nav-count nav-count-danger" id="nav-count-expiring">0</span>
-        </button>
-      </nav>
-
-      <section class="sidebar-panel" aria-label="Category breakdown">
-        <p class="nav-heading">Stock by Category</p>
-        <div id="category-breakdown" class="breakdown-list">
-          <p class="muted small">Loading categories...</p>
+    <!-- Slide-over Drawer for Add / Edit Product -->
+    <div id="drawer-backdrop" class="backdrop" hidden></div>
+    <aside id="product-drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="form-title" hidden>
+        <div class="drawer-head">
+            <div>
+                <h2 id="form-title">Add Product</h2>
+                <p class="muted small" id="form-hint">Create a new inventory item. Fields marked * are required.</p>
+            </div>
+            <button type="button" class="icon-btn" id="close-drawer-btn" aria-label="Close form">&times;</button>
         </div>
-      </section>
 
-      <div class="sidebar-footer">
-        <div class="status-chip" id="connection-status" data-mode="checking">
-          <span class="status-dot" aria-hidden="true"></span>
-          <span id="connection-label">Connecting to API...</span>
-        </div>
-        <button type="button" class="btn btn-outline btn-block" id="export-csv-btn">Export CSV</button>
-      </div>
+        <form id="product-form" class="drawer-body" novalidate>
+            <input type="hidden" id="product-id" />
+
+            <div class="form-grid">
+                <label class="field">
+                    <span>SKU *</span>
+                    <input type="text" id="sku" name="sku" maxlength="40" placeholder="e.g. LFF-CHE-001" required />
+                    <small class="error" data-error-for="sku"></small>
+                </label>
+
+                <label class="field">
+                    <span>Unit *</span>
+                    <input type="text" id="unit" name="unit" maxlength="30" placeholder="e.g. 200g / 500ml / each"
+                        required />
+                    <small class="error" data-error-for="unit"></small>
+                </label>
+
+                <label class="field field-full">
+                    <span>Product Name *</span>
+                    <input type="text" id="name" name="name" maxlength="120" placeholder="e.g. Cashel Blue Cheese"
+                        required />
+                    <small class="error" data-error-for="name"></small>
+                </label>
+
+                <label class="field field-full">
+                    <span>Category *</span>
+                    <input type="text" id="category" name="category" maxlength="60" list="category-options"
+                        placeholder="e.g. Dairy &amp; Cheese" required />
+                    <datalist id="category-options"></datalist>
+                    <small class="error" data-error-for="category"></small>
+                </label>
+
+                <label class="field">
+                    <span>Unit Price (€) *</span>
+                    <input type="number" id="unit_price" name="unit_price" min="0" step="0.01" placeholder="0.00"
+                        required />
+                    <small class="error" data-error-for="unit_price"></small>
+                </label>
+
+                <label class="field">
+                    <span>Stock Quantity *</span>
+                    <input type="number" id="stock_quantity" name="stock_quantity" min="0" step="1" placeholder="0"
+                        required />
+                    <small class="error" data-error-for="stock_quantity"></small>
+                </label>
+
+                <label class="field">
+                    <span>Reorder Level *</span>
+                    <input type="number" id="reorder_level" name="reorder_level" min="0" step="1" value="5" required />
+                    <small class="error" data-error-for="reorder_level"></small>
+                </label>
+
+                <label class="field">
+                    <span>Expiry Date</span>
+                    <input type="date" id="expiry_date" name="expiry_date" />
+                    <small class="error" data-error-for="expiry_date"></small>
+                </label>
+
+                <label class="field field-full">
+                    <span>Supplier Name</span>
+                    <input type="text" id="supplier_name" name="supplier_name" maxlength="120"
+                        placeholder="e.g. Tipperary Farmhouse Cheeses" />
+                    <small class="error" data-error-for="supplier_name"></small>
+                </label>
+            </div>
+
+            <div class="drawer-footer">
+                <button type="button" class="btn btn-outline" id="reset-btn">Clear</button>
+                <button type="button" class="btn btn-ghost" id="cancel-edit-btn" hidden>Cancel Edit</button>
+                <button type="submit" class="btn btn-primary" id="save-btn">Add Product</button>
+            </div>
+        </form>
     </aside>
 
-    <!-- Main Content -->
-    <div class="main-area">
-      <header class="topbar">
-        <div class="topbar-left">
-          <button type="button" class="icon-btn mobile-only" id="menu-toggle-btn" aria-label="Open menu">
-            &#9776;
-          </button>
-          <div>
-            <h1 class="page-title" id="view-title">All Inventory</h1>
-            <p class="page-subtitle">Real-time specialty grocery stock, valuation &amp; reorder monitoring</p>
-          </div>
-        </div>
-        <div class="topbar-actions">
-          <button type="button" class="btn btn-outline" id="refresh-btn">Refresh</button>
-          <button type="button" class="btn btn-primary" id="open-add-btn">+ Add Product</button>
-        </div>
-      </header>
-
-      <!-- Feedback banner -->
-      <div id="message" class="message" role="status" aria-live="polite"></div>
-
-      <!-- KPI Summary Cards -->
-      <section class="kpi-grid" aria-label="Inventory summary">
-        <article class="kpi-card">
-          <div class="kpi-head">
-            <span class="kpi-label">Total Products</span>
-            <span class="kpi-tag">SKUs</span>
-          </div>
-          <div class="kpi-value" id="summary-products">0</div>
-          <p class="kpi-meta">Active catalog items</p>
-        </article>
-
-        <article class="kpi-card">
-          <div class="kpi-head">
-            <span class="kpi-label">Total Units</span>
-            <span class="kpi-tag">On Hand</span>
-          </div>
-          <div class="kpi-value" id="summary-units">0</div>
-          <p class="kpi-meta">Combined stock count</p>
-        </article>
-
-        <article class="kpi-card kpi-card-accent">
-          <div class="kpi-head">
-            <span class="kpi-label">Stock Value</span>
-            <span class="kpi-tag">EUR</span>
-          </div>
-          <div class="kpi-value" id="summary-value">€0.00</div>
-          <p class="kpi-meta">Estimated retail inventory</p>
-        </article>
-
-        <article class="kpi-card kpi-card-warn">
-          <div class="kpi-head">
-            <span class="kpi-label">Low Stock</span>
-            <span class="kpi-tag">Reorder</span>
-          </div>
-          <div class="kpi-value" id="summary-low">0</div>
-          <p class="kpi-meta" id="summary-expiring-meta">0 expiring within 14 days</p>
-        </article>
-      </section>
-
-      <!-- Inventory Table Workspace -->
-      <section class="surface" aria-label="Product catalog">
-        <div class="toolbar">
-          <label class="control control-search">
-            <span class="control-label">Search</span>
-            <input type="search" id="search" placeholder="Search name, SKU, supplier, category..." />
-          </label>
-
-          <label class="control">
-            <span class="control-label">Category</span>
-            <select id="filter-category">
-              <option value="">All categories</option>
-            </select>
-          </label>
-
-          <label class="control">
-            <span class="control-label">Sort by</span>
-            <select id="sort-by">
-              <option value="updated_at">Recently updated</option>
-              <option value="name">Name</option>
-              <option value="sku">SKU</option>
-              <option value="category">Category</option>
-              <option value="unit_price">Unit price</option>
-              <option value="stock_quantity">Stock quantity</option>
-              <option value="expiry_date">Expiry date</option>
-            </select>
-          </label>
-
-          <label class="control">
-            <span class="control-label">Order</span>
-            <select id="sort-order">
-              <option value="desc">Descending</option>
-              <option value="asc">Ascending</option>
-            </select>
-          </label>
-
-          <div class="control control-clear">
-            <span class="control-label">&nbsp;</span>
-            <button type="button" class="btn btn-ghost" id="clear-filters-btn">Reset Filters</button>
-          </div>
-        </div>
-
-        <div class="table-meta">
-          <span id="results-count" class="muted small">Loading inventory...</span>
-        </div>
-
-        <div class="table-wrap">
-          <table class="table">
-            <thead>
-              <tr>
-                <th>SKU</th>
-                <th>Product &amp; Supplier</th>
-                <th>Category</th>
-                <th>Unit</th>
-                <th class="num">Price (€)</th>
-                <th class="num">Stock</th>
-                <th class="num">Reorder</th>
-                <th>Expiry</th>
-                <th>Status</th>
-                <th class="actions-col">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="products-tbody">
-              <tr>
-                <td colspan="10" class="empty">Loading products...</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-  </div>
-
-  <!-- Slide-over Drawer for Add / Edit Product -->
-  <div id="drawer-backdrop" class="backdrop" hidden></div>
-  <aside id="product-drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="form-title" hidden>
-    <div class="drawer-head">
-      <div>
-        <h2 id="form-title">Add Product</h2>
-        <p class="muted small" id="form-hint">Create a new inventory item. Fields marked * are required.</p>
-      </div>
-      <button type="button" class="icon-btn" id="close-drawer-btn" aria-label="Close form">&times;</button>
-    </div>
-
-    <form id="product-form" class="drawer-body" novalidate>
-      <input type="hidden" id="product-id" />
-
-      <div class="form-grid">
-        <label class="field">
-          <span>SKU *</span>
-          <input type="text" id="sku" name="sku" maxlength="40" placeholder="e.g. LFF-CHE-001" required />
-          <small class="error" data-error-for="sku"></small>
-        </label>
-
-        <label class="field">
-          <span>Unit *</span>
-          <input type="text" id="unit" name="unit" maxlength="30" placeholder="e.g. 200g / 500ml / each" required />
-          <small class="error" data-error-for="unit"></small>
-        </label>
-
-        <label class="field field-full">
-          <span>Product Name *</span>
-          <input type="text" id="name" name="name" maxlength="120" placeholder="e.g. Cashel Blue Cheese" required />
-          <small class="error" data-error-for="name"></small>
-        </label>
-
-        <label class="field field-full">
-          <span>Category *</span>
-          <input type="text" id="category" name="category" maxlength="60" list="category-options" placeholder="e.g. Dairy &amp; Cheese" required />
-          <datalist id="category-options"></datalist>
-          <small class="error" data-error-for="category"></small>
-        </label>
-
-        <label class="field">
-          <span>Unit Price (€) *</span>
-          <input type="number" id="unit_price" name="unit_price" min="0" step="0.01" placeholder="0.00" required />
-          <small class="error" data-error-for="unit_price"></small>
-        </label>
-
-        <label class="field">
-          <span>Stock Quantity *</span>
-          <input type="number" id="stock_quantity" name="stock_quantity" min="0" step="1" placeholder="0" required />
-          <small class="error" data-error-for="stock_quantity"></small>
-        </label>
-
-        <label class="field">
-          <span>Reorder Level *</span>
-          <input type="number" id="reorder_level" name="reorder_level" min="0" step="1" value="5" required />
-          <small class="error" data-error-for="reorder_level"></small>
-        </label>
-
-        <label class="field">
-          <span>Expiry Date</span>
-          <input type="date" id="expiry_date" name="expiry_date" />
-          <small class="error" data-error-for="expiry_date"></small>
-        </label>
-
-        <label class="field field-full">
-          <span>Supplier Name</span>
-          <input type="text" id="supplier_name" name="supplier_name" maxlength="120" placeholder="e.g. Tipperary Farmhouse Cheeses" />
-          <small class="error" data-error-for="supplier_name"></small>
-        </label>
-      </div>
-
-      <div class="drawer-footer">
-        <button type="button" class="btn btn-outline" id="reset-btn">Clear</button>
-        <button type="button" class="btn btn-ghost" id="cancel-edit-btn" hidden>Cancel Edit</button>
-        <button type="submit" class="btn btn-primary" id="save-btn">Add Product</button>
-      </div>
-    </form>
-  </aside>
-
-  <script src="app.js"></script>
+    <script src="app.js"></script>
 </body>
+
 </html>
