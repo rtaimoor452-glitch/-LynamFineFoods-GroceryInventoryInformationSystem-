@@ -7,6 +7,12 @@
 
   const API_BASE = '../api/index.php';
   const DEMO_STORAGE_KEY = 'lynam_inventory_demo_v1';
+  const AUTH_STORAGE_KEY = 'lynam_admin_session_v1';
+  const DEMO_ADMIN = {
+    usernames: ['admin@lynamfinefoods.ie', 'admin'],
+    password: 'admin123',
+    displayName: 'Store Admin'
+  };
 
   const SEED_DEMO_PRODUCTS = [
     {
@@ -88,11 +94,16 @@
     categories: [],
     editingId: null,
     activeView: 'all', // 'all' | 'low-stock' | 'expiring'
-    mode: 'checking'   // 'checking' | 'live' | 'demo'
+    mode: 'checking',  // 'checking' | 'live' | 'demo'
+    user: null
   };
 
   // ---------- DOM Helpers ----------
   const $ = (id) => document.getElementById(id);
+  const loginScreen = $('login-screen');
+  const appShell = $('app-shell');
+  const loginForm = $('login-form');
+  const loginErrorEl = $('login-error');
   const tbody = $('products-tbody');
   const form = $('product-form');
   const messageEl = $('message');
@@ -825,7 +836,169 @@
     sidebarBackdrop.hidden = true;
   }
 
+  // ---------- Admin Auth (Client-Side Session) ----------
+  function getStoredSession() {
+    try {
+      const raw = sessionStorage.getItem(AUTH_STORAGE_KEY) || localStorage.getItem(AUTH_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && parsed.username ? parsed : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function saveSession(user, remember) {
+    try {
+      const payload = JSON.stringify(user);
+      sessionStorage.removeItem(AUTH_STORAGE_KEY);
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+      if (remember) localStorage.setItem(AUTH_STORAGE_KEY, payload);
+      else sessionStorage.setItem(AUTH_STORAGE_KEY, payload);
+    } catch (_) {
+      // ignore storage errors
+    }
+  }
+
+  function clearSession() {
+    try {
+      sessionStorage.removeItem(AUTH_STORAGE_KEY);
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+    } catch (_) {
+      // ignore storage errors
+    }
+  }
+
+  function clearLoginErrors() {
+    if (loginErrorEl) {
+      loginErrorEl.textContent = '';
+      loginErrorEl.className = 'message error';
+    }
+    document.querySelectorAll('[data-login-error-for]').forEach((el) => {
+      el.textContent = '';
+    });
+  }
+
+  function showLoginAlert(text, type = 'error') {
+    if (!loginErrorEl) return;
+    loginErrorEl.textContent = text;
+    loginErrorEl.className = `message show ${type}`;
+  }
+
+  function showLoginFieldErrors(errors) {
+    Object.entries(errors).forEach(([field, msg]) => {
+      const el = document.querySelector(`[data-login-error-for="${field}"]`);
+      if (el) el.textContent = msg;
+    });
+  }
+
+  function showLoginView() {
+    state.user = null;
+    closeDrawer();
+    closeMobileSidebar();
+    clearMessage();
+    if (appShell) appShell.hidden = true;
+    if (loginScreen) loginScreen.hidden = false;
+    const usernameInput = $('login-username');
+    if (usernameInput) usernameInput.focus();
+  }
+
+  async function openDashboard(user, justSignedIn = false) {
+    state.user = user;
+    if (loginScreen) loginScreen.hidden = true;
+    if (appShell) appShell.hidden = false;
+    clearLoginErrors();
+    try {
+      await refreshAll();
+      if (justSignedIn) {
+        showMessage(`Signed in as ${user.displayName || user.username}.`, 'success');
+      }
+    } catch (err) {
+      showMessage(err.message || 'Failed to initialize inventory.', 'error');
+    }
+  }
+
+  async function handleLoginSubmit(event) {
+    event.preventDefault();
+    clearLoginErrors();
+
+    const username = ($('login-username').value || '').trim();
+    const password = $('login-password').value || '';
+    const remember = !!$('login-remember').checked;
+
+    const errors = {};
+    if (!username) errors.username = 'Please enter your admin email or username.';
+    if (!password) errors.password = 'Please enter your password.';
+    if (Object.keys(errors).length) {
+      showLoginFieldErrors(errors);
+      showLoginAlert('Please enter both your username and password.');
+      return;
+    }
+
+    const validUser = DEMO_ADMIN.usernames.includes(username.toLowerCase());
+    if (!validUser || password !== DEMO_ADMIN.password) {
+      showLoginAlert('Invalid credentials. Demo login: admin@lynamfinefoods.ie / admin123.');
+      $('login-password').focus();
+      return;
+    }
+
+    const btn = $('login-btn');
+    if (btn) btn.disabled = true;
+    try {
+      const user = {
+        username: username.toLowerCase(),
+        displayName: DEMO_ADMIN.displayName,
+        signedInAt: new Date().toISOString()
+      };
+      saveSession(user, remember);
+      if (loginForm) loginForm.reset();
+      await openDashboard(user, true);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function handleLogout() {
+    clearSession();
+    if (loginForm) loginForm.reset();
+    clearLoginErrors();
+    const pwdInput = $('login-password');
+    const toggleBtn = $('toggle-password-btn');
+    if (pwdInput) pwdInput.type = 'password';
+    if (toggleBtn) {
+      toggleBtn.textContent = 'Show';
+      toggleBtn.setAttribute('aria-label', 'Show password');
+    }
+    showLoginView();
+    showLoginAlert('You have been signed out.', 'info');
+  }
+
   function bindEvents() {
+    if (loginForm) loginForm.addEventListener('submit', handleLoginSubmit);
+
+    const togglePwdBtn = $('toggle-password-btn');
+    if (togglePwdBtn) {
+      togglePwdBtn.addEventListener('click', () => {
+        const pwd = $('login-password');
+        if (!pwd) return;
+        const show = pwd.type === 'password';
+        pwd.type = show ? 'text' : 'password';
+        togglePwdBtn.textContent = show ? 'Hide' : 'Show';
+        togglePwdBtn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      });
+    }
+
+    const helpBtn = $('forgot-password-btn');
+    if (helpBtn) {
+      helpBtn.addEventListener('click', () => {
+        clearLoginErrors();
+        showLoginAlert('Demo credentials: admin@lynamfinefoods.ie / admin123', 'info');
+      });
+    }
+
+    const logoutBtn = $('logout-btn');
+    if (logoutBtn) logoutBtn.addEventListener('click', handleLogout);
+
     form.addEventListener('submit', handleSubmit);
     $('open-add-btn').addEventListener('click', () => {
       resetForm();
@@ -928,10 +1101,11 @@
 
   async function init() {
     bindEvents();
-    try {
-      await refreshAll();
-    } catch (err) {
-      showMessage(err.message || 'Failed to initialize inventory.', 'error');
+    const existing = getStoredSession();
+    if (existing) {
+      await openDashboard(existing, false);
+    } else {
+      showLoginView();
     }
   }
 
