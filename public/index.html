@@ -9,7 +9,77 @@
 </head>
 
 <body>
-    <div class="app-shell">
+    <!-- Admin Login Screen -->
+    <section id="login-screen" class="login-screen" aria-label="Admin sign in">
+        <div class="login-card">
+            <div class="login-aside">
+                <div class="brand login-brand">
+                    <div class="brand-mark login-brand-mark" aria-hidden="true">LF</div>
+                    <div>
+                        <p class="brand-name">Lynam Fine Foods</p>
+                        <p class="brand-sub">Inventory Console</p>
+                    </div>
+                </div>
+
+                <div class="login-aside-body">
+                    <p class="login-eyebrow">Admin Portal</p>
+                    <h1 class="login-headline">Specialty grocery stock control, all in one place.</h1>
+                    <p class="login-copy">Sign in with your administrator credentials to manage products, monitor low-stock alerts, track expiry dates, and export reports.</p>
+                </div>
+
+                <ul class="login-highlights" aria-label="Portal features">
+                    <li><span class="login-check" aria-hidden="true">&#10003;</span> Live catalog &amp; category management</li>
+                    <li><span class="login-check" aria-hidden="true">&#10003;</span> Automated reorder &amp; 14-day expiry alerts</li>
+                    <li><span class="login-check" aria-hidden="true">&#10003;</span> Valuation summaries &amp; CSV exports</li>
+                </ul>
+
+                <p class="login-aside-foot">Lynam Fine Foods &middot; Authorized staff only</p>
+            </div>
+
+            <div class="login-panel">
+                <div class="login-panel-head">
+                    <h2 class="login-title">Admin Login</h2>
+                    <p class="muted small">Enter your credentials to access the inventory dashboard.</p>
+                </div>
+
+                <div id="login-error" class="message error" role="alert" aria-live="assertive"></div>
+
+                <form id="login-form" class="login-form" novalidate>
+                    <label class="field">
+                        <span>Admin Email or Username *</span>
+                        <input type="text" id="login-username" name="username" autocomplete="username" placeholder="e.g. admin@lynamfinefoods.ie" required />
+                        <small class="error" data-login-error-for="username"></small>
+                    </label>
+
+                    <label class="field">
+                        <span>Password *</span>
+                        <div class="password-wrap">
+                            <input type="password" id="login-password" name="password" autocomplete="current-password" placeholder="Enter your password" required />
+                            <button type="button" class="password-toggle" id="toggle-password-btn" aria-label="Show password">Show</button>
+                        </div>
+                        <small class="error" data-login-error-for="password"></small>
+                    </label>
+
+                    <div class="login-options">
+                        <label class="checkbox-field">
+                            <input type="checkbox" id="login-remember" name="remember" />
+                            <span>Keep me signed in</span>
+                        </label>
+                        <button type="button" class="text-link" id="forgot-password-btn">Need help?</button>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block login-submit" id="login-btn">Sign In to Console</button>
+                </form>
+
+                <div class="login-hint">
+                    <span class="login-hint-badge">Demo</span>
+                    <span class="small muted">Use <strong>admin@lynamfinefoods.ie</strong> / <strong>admin123</strong> once JS auth is connected.</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div id="app-shell" class="app-shell" hidden>
         <!-- Mobile backdrop -->
         <div id="sidebar-backdrop" class="backdrop" hidden></div>
 
@@ -52,6 +122,7 @@
                     <span id="connection-label">Connecting to API...</span>
                 </div>
                 <button type="button" class="btn btn-outline btn-block" id="export-csv-btn">Export CSV</button>
+                <button type="button" class="btn btn-ghost btn-block" id="logout-btn">Sign Out</button>
             </div>
         </aside>
 
