@@ -935,21 +935,44 @@
       return;
     }
 
-    const validUser = DEMO_ADMIN.usernames.includes(username.toLowerCase());
-    if (!validUser || password !== DEMO_ADMIN.password) {
-      showLoginAlert('Invalid credentials. Demo login: admin@lynamfinefoods.ie / admin123.');
-      $('login-password').focus();
-      return;
-    }
-
     const btn = $('login-btn');
     if (btn) btn.disabled = true;
     try {
-      const user = {
-        username: username.toLowerCase(),
-        displayName: DEMO_ADMIN.displayName,
-        signedInAt: new Date().toISOString()
-      };
+      let user = null;
+      try {
+        const res = await apiRequest('/auth/login', {
+          method: 'POST',
+          body: JSON.stringify({ username, password })
+        });
+        user = {
+          ...(res.user || {}),
+          username: (res.user && res.user.username) || username.toLowerCase(),
+          displayName: (res.user && res.user.displayName) || DEMO_ADMIN.displayName,
+          signedInAt: new Date().toISOString(),
+          source: 'sqlite'
+        };
+      } catch (err) {
+        if (err.status === 400 || err.status === 401) {
+          showLoginAlert(err.message || 'Invalid admin credentials.');
+          if (err.data && err.data.errors) showLoginFieldErrors(err.data.errors);
+          $('login-password').focus();
+          return;
+        }
+        // Fallback to local demo check only when PHP API is offline
+        const validUser = DEMO_ADMIN.usernames.includes(username.toLowerCase());
+        if (!validUser || password !== DEMO_ADMIN.password) {
+          showLoginAlert('Invalid credentials. Demo login: admin@lynamfinefoods.ie / admin123.');
+          $('login-password').focus();
+          return;
+        }
+        user = {
+          username: username.toLowerCase(),
+          displayName: DEMO_ADMIN.displayName,
+          signedInAt: new Date().toISOString(),
+          source: 'demo'
+        };
+      }
+
       saveSession(user, remember);
       if (loginForm) loginForm.reset();
       await openDashboard(user, true);
