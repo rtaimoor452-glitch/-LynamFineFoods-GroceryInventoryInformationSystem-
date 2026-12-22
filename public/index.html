@@ -26,15 +26,15 @@
             <nav class="nav-group" aria-label="Inventory views">
                 <p class="nav-heading">Views</p>
                 <button type="button" class="nav-item active" data-view="all">
-                    <span>All Inventory</span>
+                    <span class="nav-label"><span class="nav-icon" aria-hidden="true">&#9636;</span> All Inventory</span>
                     <span class="nav-count" id="nav-count-all">0</span>
                 </button>
                 <button type="button" class="nav-item" data-view="low-stock">
-                    <span>Low Stock Alerts</span>
+                    <span class="nav-label"><span class="nav-icon" aria-hidden="true">&#9888;</span> Low Stock Alerts</span>
                     <span class="nav-count nav-count-warn" id="nav-count-low">0</span>
                 </button>
                 <button type="button" class="nav-item" data-view="expiring">
-                    <span>Expiring Soon (14d)</span>
+                    <span class="nav-label"><span class="nav-icon" aria-hidden="true">&#9201;</span> Expiring Soon (14d)</span>
                     <span class="nav-count nav-count-danger" id="nav-count-expiring">0</span>
                 </button>
             </nav>
@@ -55,137 +55,223 @@
             </div>
         </aside>
 
-        <!-- Main Content -->
-        <div class="main-area">
+        <!-- Main Column -->
+        <div class="main-shell">
+            <!-- Sticky Header -->
             <header class="topbar">
                 <div class="topbar-left">
                     <button type="button" class="icon-btn mobile-only" id="menu-toggle-btn" aria-label="Open menu">
                         &#9776;
                     </button>
                     <div>
+                        <nav class="breadcrumb" aria-label="Breadcrumb">
+                            <span>Workspace</span>
+                            <span class="sep" aria-hidden="true">/</span>
+                            <span>Inventory</span>
+                            <span class="sep" aria-hidden="true">/</span>
+                            <span class="current" id="breadcrumb-view">All Inventory</span>
+                        </nav>
                         <h1 class="page-title" id="view-title">All Inventory</h1>
                         <p class="page-subtitle">Real-time specialty grocery stock, valuation &amp; reorder monitoring
                         </p>
                     </div>
                 </div>
                 <div class="topbar-actions">
+                    <div class="header-meta" aria-label="Current date">
+                        <span class="header-meta-label">Today</span>
+                        <strong id="today-label">-</strong>
+                    </div>
                     <button type="button" class="btn btn-outline" id="refresh-btn">Refresh</button>
                     <button type="button" class="btn btn-primary" id="open-add-btn">+ Add Product</button>
                 </div>
             </header>
 
-            <!-- Feedback banner -->
-            <div id="message" class="message" role="status" aria-live="polite"></div>
+            <div class="main-area">
+                <!-- Feedback banner -->
+                <div id="message" class="message" role="status" aria-live="polite"></div>
 
-            <!-- KPI Summary Cards -->
-            <section class="kpi-grid" aria-label="Inventory summary">
-                <article class="kpi-card">
-                    <div class="kpi-head">
-                        <span class="kpi-label">Total Products</span>
-                        <span class="kpi-tag">SKUs</span>
-                    </div>
-                    <div class="kpi-value" id="summary-products">0</div>
-                    <p class="kpi-meta">Active catalog items</p>
-                </article>
+                <div class="content-grid">
+                    <!-- Primary Content -->
+                    <main class="content-main">
+                        <!-- KPI Summary Cards -->
+                        <section class="kpi-grid" aria-label="Inventory summary">
+                            <article class="kpi-card">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Total Products</span>
+                                    <span class="kpi-tag">SKUs</span>
+                                </div>
+                                <div class="kpi-value" id="summary-products">0</div>
+                                <p class="kpi-meta">Active catalog items</p>
+                            </article>
 
-                <article class="kpi-card">
-                    <div class="kpi-head">
-                        <span class="kpi-label">Total Units</span>
-                        <span class="kpi-tag">On Hand</span>
-                    </div>
-                    <div class="kpi-value" id="summary-units">0</div>
-                    <p class="kpi-meta">Combined stock count</p>
-                </article>
+                            <article class="kpi-card">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Total Units</span>
+                                    <span class="kpi-tag">On Hand</span>
+                                </div>
+                                <div class="kpi-value" id="summary-units">0</div>
+                                <p class="kpi-meta">Combined stock count</p>
+                            </article>
 
-                <article class="kpi-card kpi-card-accent">
-                    <div class="kpi-head">
-                        <span class="kpi-label">Stock Value</span>
-                        <span class="kpi-tag">EUR</span>
-                    </div>
-                    <div class="kpi-value" id="summary-value">€0.00</div>
-                    <p class="kpi-meta">Estimated retail inventory</p>
-                </article>
+                            <article class="kpi-card kpi-card-accent">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Stock Value</span>
+                                    <span class="kpi-tag">EUR</span>
+                                </div>
+                                <div class="kpi-value" id="summary-value">€0.00</div>
+                                <p class="kpi-meta">Estimated retail inventory</p>
+                            </article>
 
-                <article class="kpi-card kpi-card-warn">
-                    <div class="kpi-head">
-                        <span class="kpi-label">Low Stock</span>
-                        <span class="kpi-tag">Reorder</span>
-                    </div>
-                    <div class="kpi-value" id="summary-low">0</div>
-                    <p class="kpi-meta" id="summary-expiring-meta">0 expiring within 14 days</p>
-                </article>
-            </section>
+                            <article class="kpi-card kpi-card-warn">
+                                <div class="kpi-head">
+                                    <span class="kpi-label">Low Stock</span>
+                                    <span class="kpi-tag">Reorder</span>
+                                </div>
+                                <div class="kpi-value" id="summary-low">0</div>
+                                <p class="kpi-meta" id="summary-expiring-meta">0 expiring within 14 days</p>
+                            </article>
+                        </section>
 
-            <!-- Inventory Table Workspace -->
-            <section class="surface" aria-label="Product catalog">
-                <div class="toolbar">
-                    <label class="control control-search">
-                        <span class="control-label">Search</span>
-                        <input type="search" id="search" placeholder="Search name, SKU, supplier, category..." />
-                    </label>
+                        <!-- Inventory Table Workspace -->
+                        <section class="surface" aria-label="Product catalog">
+                            <div class="toolbar">
+                                <label class="control control-search">
+                                    <span class="control-label">Search</span>
+                                    <input type="search" id="search" placeholder="Search name, SKU, supplier, category..." />
+                                </label>
 
-                    <label class="control">
-                        <span class="control-label">Category</span>
-                        <select id="filter-category">
-                            <option value="">All categories</option>
-                        </select>
-                    </label>
+                                <label class="control">
+                                    <span class="control-label">Category</span>
+                                    <select id="filter-category">
+                                        <option value="">All categories</option>
+                                    </select>
+                                </label>
 
-                    <label class="control">
-                        <span class="control-label">Sort by</span>
-                        <select id="sort-by">
-                            <option value="updated_at">Recently updated</option>
-                            <option value="name">Name</option>
-                            <option value="sku">SKU</option>
-                            <option value="category">Category</option>
-                            <option value="unit_price">Unit price</option>
-                            <option value="stock_quantity">Stock quantity</option>
-                            <option value="expiry_date">Expiry date</option>
-                        </select>
-                    </label>
+                                <label class="control">
+                                    <span class="control-label">Sort by</span>
+                                    <select id="sort-by">
+                                        <option value="updated_at">Recently updated</option>
+                                        <option value="name">Name</option>
+                                        <option value="sku">SKU</option>
+                                        <option value="category">Category</option>
+                                        <option value="unit_price">Unit price</option>
+                                        <option value="stock_quantity">Stock quantity</option>
+                                        <option value="expiry_date">Expiry date</option>
+                                    </select>
+                                </label>
 
-                    <label class="control">
-                        <span class="control-label">Order</span>
-                        <select id="sort-order">
-                            <option value="desc">Descending</option>
-                            <option value="asc">Ascending</option>
-                        </select>
-                    </label>
+                                <label class="control">
+                                    <span class="control-label">Order</span>
+                                    <select id="sort-order">
+                                        <option value="desc">Descending</option>
+                                        <option value="asc">Ascending</option>
+                                    </select>
+                                </label>
 
-                    <div class="control control-clear">
-                        <span class="control-label">&nbsp;</span>
-                        <button type="button" class="btn btn-ghost" id="clear-filters-btn">Reset Filters</button>
-                    </div>
+                                <div class="control control-clear">
+                                    <span class="control-label">&nbsp;</span>
+                                    <button type="button" class="btn btn-ghost" id="clear-filters-btn">Reset Filters</button>
+                                </div>
+                            </div>
+
+                            <div class="table-meta">
+                                <span id="results-count" class="muted small">Loading inventory...</span>
+                                <span class="table-meta-hint muted small">Use Reset Filters to clear search and sorting</span>
+                            </div>
+
+                            <div class="table-wrap">
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th>SKU</th>
+                                            <th>Product &amp; Supplier</th>
+                                            <th>Category</th>
+                                            <th>Unit</th>
+                                            <th class="num">Price (€)</th>
+                                            <th class="num">Stock</th>
+                                            <th class="num">Reorder</th>
+                                            <th>Expiry</th>
+                                            <th>Status</th>
+                                            <th class="actions-col">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="products-tbody">
+                                        <tr>
+                                            <td colspan="10" class="empty">Loading products...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+                    </main>
+
+                    <!-- Right Side Panel -->
+                    <aside class="side-panel" aria-label="Inventory insights">
+                        <section class="panel-card">
+                            <div class="panel-head">
+                                <h2>Quick Actions</h2>
+                            </div>
+                            <div class="panel-actions">
+                                <button type="button" class="panel-link" data-view="low-stock">
+                                    <span>Review low stock</span>
+                                    <span class="panel-link-count" id="panel-count-low">0</span>
+                                </button>
+                                <button type="button" class="panel-link" data-view="expiring">
+                                    <span>Check expiring items</span>
+                                    <span class="panel-link-count" id="panel-count-expiring">0</span>
+                                </button>
+                                <button type="button" class="panel-link" data-view="all">
+                                    <span>Show full catalog</span>
+                                    <span class="panel-link-count" id="panel-count-all">0</span>
+                                </button>
+                                <button type="button" class="panel-link" id="panel-export-btn">
+                                    <span>Export current view</span>
+                                    <span class="panel-link-arrow" aria-hidden="true">&darr;</span>
+                                </button>
+                            </div>
+                        </section>
+
+                        <section class="panel-card">
+                            <div class="panel-head">
+                                <h2>Reorder Queue</h2>
+                                <span class="panel-badge" id="reorder-count">0</span>
+                            </div>
+                            <div id="reorder-list" class="queue-list">
+                                <p class="muted small">Loading...</p>
+                            </div>
+                        </section>
+
+                        <section class="panel-card">
+                            <div class="panel-head">
+                                <h2>Top Suppliers</h2>
+                            </div>
+                            <div id="supplier-list" class="queue-list">
+                                <p class="muted small">Loading...</p>
+                            </div>
+                        </section>
+
+                        <section class="panel-card panel-note">
+                            <p class="muted small">Export CSV downloads the products in the current view and filter. Click a reorder item to edit it.</p>
+                        </section>
+                    </aside>
                 </div>
+            </div>
 
-                <div class="table-meta">
-                    <span id="results-count" class="muted small">Loading inventory...</span>
+            <!-- Footer -->
+            <footer class="app-footer">
+                <div class="footer-brand">
+                    <span class="footer-mark" aria-hidden="true">LF</span>
+                    <span>Lynam Fine Foods &middot; Inventory Console</span>
                 </div>
-
-                <div class="table-wrap">
-                    <table class="table">
-                        <thead>
-                            <tr>
-                                <th>SKU</th>
-                                <th>Product &amp; Supplier</th>
-                                <th>Category</th>
-                                <th>Unit</th>
-                                <th class="num">Price (€)</th>
-                                <th class="num">Stock</th>
-                                <th class="num">Reorder</th>
-                                <th>Expiry</th>
-                                <th>Status</th>
-                                <th class="actions-col">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="products-tbody">
-                            <tr>
-                                <td colspan="10" class="empty">Loading products...</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                <div class="footer-meta">
+                    <span class="muted small">Last updated: <strong id="last-updated">-</strong></span>
                 </div>
-            </section>
+                <div class="footer-actions">
+                    <button type="button" class="footer-link" id="footer-refresh-btn">Refresh data</button>
+                    <button type="button" class="footer-link" id="footer-export-btn">Export CSV</button>
+                    <button type="button" class="footer-link" id="back-to-top-btn">Back to top &uarr;</button>
+                </div>
+            </footer>
         </div>
     </div>
 

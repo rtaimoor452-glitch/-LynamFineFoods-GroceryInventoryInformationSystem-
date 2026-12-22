@@ -338,7 +338,100 @@
     renderNavCounts();
     renderCategoryOptions();
     renderCategoryBreakdown();
+    renderReorderQueue();
+    renderTopSuppliers();
     renderProducts();
+    renderTimestamps();
+  }
+
+  function renderTimestamps() {
+    const today = $('today-label');
+    if (today) {
+      today.textContent = new Date().toLocaleDateString(undefined, {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      });
+    }
+    const updated = $('last-updated');
+    if (updated) {
+      updated.textContent = new Date().toLocaleTimeString(undefined, {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    }
+  }
+
+  function renderReorderQueue() {
+    const host = $('reorder-list');
+    if (!host) return;
+    const low = state.allProducts
+      .filter((p) => isLowStock(p))
+      .sort((a, b) => {
+        const gapA = Number(a.reorder_level) - Number(a.stock_quantity);
+        const gapB = Number(b.reorder_level) - Number(b.stock_quantity);
+        return gapB - gapA;
+      });
+
+    const count = $('reorder-count');
+    if (count) count.textContent = low.length;
+
+    if (!low.length) {
+      host.innerHTML = '<p class="muted small">All products are above the reorder level.</p>';
+      return;
+    }
+
+    host.innerHTML = low
+      .slice(0, 5)
+      .map((p) => {
+        const gap = Math.max(0, Number(p.reorder_level) - Number(p.stock_quantity));
+        const out = Number(p.stock_quantity) === 0;
+        return `
+          <button type="button" class="queue-item" data-edit-id="${p.id}">
+            <span class="queue-top">
+              <span class="queue-name">${escapeHtml(p.name)}</span>
+              <span class="queue-figure ${out ? 'danger' : 'warn'}">${out ? 'Out' : `+${gap}`}</span>
+            </span>
+            <span class="queue-sub">${Number(p.stock_quantity)} in stock / reorder at ${Number(p.reorder_level)}</span>
+          </button>
+        `;
+      })
+      .join('');
+  }
+
+  function renderTopSuppliers() {
+    const host = $('supplier-list');
+    if (!host) return;
+    const totals = new Map();
+    state.allProducts.forEach((p) => {
+      const name = p.supplier_name || 'No supplier';
+      const units = Number(p.stock_quantity) || 0;
+      totals.set(name, (totals.get(name) || 0) + units);
+    });
+
+    if (!totals.size) {
+      host.innerHTML = '<p class="muted small">No supplier data yet.</p>';
+      return;
+    }
+
+    const entries = [...totals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const maxUnits = entries[0][1] || 1;
+    host.innerHTML = entries
+      .map(([name, units]) => {
+        const pct = Math.round((units / maxUnits) * 100);
+        return `
+          <div class="queue-item static">
+            <span class="queue-top">
+              <span class="queue-name">${escapeHtml(name)}</span>
+              <span class="queue-figure">${units} u</span>
+            </span>
+            <span class="breakdown-bar"><span class="breakdown-fill" style="display:block; width: ${pct}%"></span></span>
+          </div>
+        `;
+      })
+      .join('');
   }
 
   function computeSummary(items) {
@@ -367,9 +460,19 @@
   }
 
   function renderNavCounts() {
+    const lowCount = state.allProducts.filter((p) => isLowStock(p)).length;
+    const expiringCount = state.allProducts.filter((p) => isExpiringSoon(p)).length;
     $('nav-count-all').textContent = state.allProducts.length;
-    $('nav-count-low').textContent = state.allProducts.filter((p) => isLowStock(p)).length;
-    $('nav-count-expiring').textContent = state.allProducts.filter((p) => isExpiringSoon(p)).length;
+    $('nav-count-low').textContent = lowCount;
+    $('nav-count-expiring').textContent = expiringCount;
+
+    const setPanelCount = (id, value) => {
+      const el = $(id);
+      if (el) el.textContent = value;
+    };
+    setPanelCount('panel-count-all', state.allProducts.length);
+    setPanelCount('panel-count-low', lowCount);
+    setPanelCount('panel-count-expiring', expiringCount);
   }
 
   function renderCategoryOptions() {
@@ -697,9 +800,13 @@
     const titles = {
       all: 'All Inventory',
       'low-stock': 'Low Stock Alerts',
-      expiring: 'Expiring Soon (14 Days)'
+      expiring: 'Expiring Soon (14 Days)',
+      'expiring-short': 'Expiring Soon (14 Days)'
     };
-    $('view-title').textContent = titles[view] || 'All Inventory';
+    const title = titles[view] || 'All Inventory';
+    $('view-title').textContent = title;
+    const crumb = $('breadcrumb-view');
+    if (crumb) crumb.textContent = title;
 
     document.querySelectorAll('.nav-item[data-view]').forEach((btn) => {
       btn.classList.toggle('active', btn.getAttribute('data-view') === view);
@@ -746,9 +853,41 @@
     $('menu-toggle-btn').addEventListener('click', openMobileSidebar);
     sidebarBackdrop.addEventListener('click', closeMobileSidebar);
 
-    document.querySelectorAll('.nav-item[data-view]').forEach((btn) => {
+    document.querySelectorAll('[data-view]').forEach((btn) => {
       btn.addEventListener('click', () => setActiveView(btn.getAttribute('data-view')));
     });
+
+    const panelExport = $('panel-export-btn');
+    if (panelExport) panelExport.addEventListener('click', exportCsv);
+
+    const footerExport = $('footer-export-btn');
+    if (footerExport) footerExport.addEventListener('click', exportCsv);
+
+    const footerRefresh = $('footer-refresh-btn');
+    if (footerRefresh) {
+      footerRefresh.addEventListener('click', async () => {
+        clearMessage();
+        try {
+          await refreshAll();
+          showMessage('Inventory refreshed.', 'success');
+        } catch (err) {
+          showMessage(err.message || 'Refresh failed.', 'error');
+        }
+      });
+    }
+
+    const backToTop = $('back-to-top-btn');
+    if (backToTop) {
+      backToTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    }
+
+    const reorderList = $('reorder-list');
+    if (reorderList) {
+      reorderList.addEventListener('click', (e) => {
+        const item = e.target.closest('[data-edit-id]');
+        if (item) startEdit(Number(item.getAttribute('data-edit-id')));
+      });
+    }
 
     $('clear-filters-btn').addEventListener('click', () => {
       $('search').value = '';
